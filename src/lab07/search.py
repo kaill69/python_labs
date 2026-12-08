@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 def linear_search(nums: list[int], x: int):
     for i in range(len(nums)):
         if nums[i] == x:

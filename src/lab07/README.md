@@ -51,28 +51,7 @@ python -m src.lab07.bench
 
 Замеры выполнены через `timeit.repeat` (минимум из нескольких повторов, данные генерируются до замера с `random.seed(42)` и подаются одинаковыми всем алгоритмам). Для квадратичных сортировок при `n = 100 000` время превышает 60 секунд и ограничено отметкой `> 60 с`.
 
-| Задача (`task`) | `n` | Реализация (`impl`) | Время, с (`seconds`) | Оценка сложности |
-|---|---:|---|---:|---|
-| `sort` | 1 000 | `bubble_sort` | 0.011536 | $O(n^2)$ |
-| `sort` | 1 000 | `insertion_sort` | 0.004297 | $O(n^2)$ |
-| `sort` | 1 000 | `selection_sort` | 0.004692 | $O(n^2)$ |
-| `sort` | 1 000 | `sorted` | 0.000025 | $O(n \log n)$ |
-| `sort` | 10 000 | `bubble_sort` | 1.373172 | $O(n^2)$ ($\times 119.0$) |
-| `sort` | 10 000 | `insertion_sort` | 0.570646 | $O(n^2)$ ($\times 132.8$) |
-| `sort` | 10 000 | `selection_sort` | 0.618835 | $O(n^2)$ ($\times 131.9$) |
-| `sort` | 10 000 | `sorted` | 0.000511 | $O(n \log n)$ ($\times 20.4$) |
-| `sort` | 100 000 | `bubble_sort` | > 60 с | $O(n^2)$ |
-| `sort` | 100 000 | `insertion_sort` | > 60 с | $O(n^2)$ |
-| `sort` | 100 000 | `selection_sort` | > 60 с | $O(n^2)$ |
-| `sort` | 100 000 | `sorted` | 0.008286 | $O(n \log n)$ ($\times 16.2$) |
-| `search` | 100 000 | `linear_search (10000 q)` | 10.544204 | $O(k \cdot n)$ |
-| `search` | 100 000 | `binary_search (10000 q)` | 0.006906 | $O(k \log n)$ |
-| `search` | 100 000 | `sorted + binary_search (10000 q)` | 0.015039 | $O(n \log n + k \log n)$ |
-| `two_sum` | 1 000 | `two_sum_brute` | 0.011836 | $O(n^2)$ |
-| `two_sum` | 1 000 | `two_sum_fast` | 0.000062 | $O(n)$ |
-| `two_sum` | 10 000 | `two_sum_brute` | 1.405339 | $O(n^2)$ ($\times 118.7$) |
-| `two_sum` | 10 000 | `two_sum_fast` | 0.000722 | $O(n)$ ($\times 11.6$) |
-
+# ![Результат задания №1](images/lab7/bench.png)
 ---
 
 ## Выводы

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 def bubble_sort(nums: list[int]) -> list[int]:
     """Новый список, отсортированный по возрастанию (сортировка пузырьком).
 

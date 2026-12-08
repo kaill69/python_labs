@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import random
 
 from src.lab07.search import binary_search, linear_search, two_sum_brute, two_sum_fast

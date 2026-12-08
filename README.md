@@ -120,21 +120,3 @@ students_from_json("data/lab08/students_bad.json")
   }
 ]
 ```
-
-### Битые данные (`data/lab08/students_bad.json`)
-```json
-[
-  {
-    "fio": "Смирнов Алексей Игоревич",
-    "birthdate": "2003-02-30",
-    "group": "БИВТ-26-6-1",
-    "gpa": 4.1
-  },
-  {
-    "fio": "Козлова Мария Дмитриевна",
-    "birthdate": "2007-03-15",
-    "group": "БИВТ-26-6-2",
-    "gpa": 7
-  }
-]
-```

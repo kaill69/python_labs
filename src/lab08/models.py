@@ -1,3 +1,4 @@
+from __future__ import annotations
 from datetime import date
 
 STUDENT_FIELDS = ("fio", "birthdate", "group", "gpa")
