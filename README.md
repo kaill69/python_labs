@@ -1,171 +1,140 @@
-# ЛР6 - CLI‑утилиты с argparse (cat/grep‑lite + конвертеры): Техническое задание
+# Лабораторная работа №8 — Модель данных без классов: запись `Student`, валидация и сериализация
 
-## Цель: Научиться создавать консольные инструменты с аргументами командной строки, подкомандами и флагами.
+## Цель работы
+Научиться описывать модель данных без классов — в виде словаря с фиксированным набором ключей `STUDENT_FIELDS`, реализовать конструктор, валидацию полей, вычисление возраста и форматированный вывод, а также сохранение и загрузку записей в JSON.
 
-### Задание 1 - CLI-утилита для текста (`src/lab06/cli_text.py`)
+---
 
- Выводит содержимое файла построчно (с нумерацией при флаге -n)
+## Структура записи `Student` (`src/lab08/models.py`)
 
+Каждая запись - это словарь с фиксированными ключами:
 ```python
-import argparse
-from pathlib import Path
-
-def cmd_cat(input_path: str, number_lines: bool) -> None:
-
-    path = Path(input_path)
-    if not path.is_file():
-        raise FileNotFoundError(f"Файл не найден: {input_path}")
-
-    with open(path, "r", encoding="utf-8") as f:
-        lineno = 1
-        for line in f:
-            clean_line = line.rstrip("\n")
-            if number_lines:
-                print(f"{lineno}: {clean_line}")
-            else:
-                print(clean_line)
-            lineno += 1
+STUDENT_FIELDS = ("fio", "birthdate", "group", "gpa")
 ```
 
-Анализирует частоты слов в тексте и выводит топ-N
+| Поле | Тип | Требования к данным |
+|---|---|---|
+| `fio` | `str` | Непустая строка (после `strip()`) |
+| `birthdate` | `str` | Строка формата `ГГГГ-ММ-ДД`, существующая дата (через `date.fromisoformat`), не в будущем |
+| `group` | `str` | Непустая строка (после `strip()`) |
+| `gpa` | `float` | Число (`int` или `float`, но не `bool`), диапазон `0 <= gpa <= 5` (без `NaN`), приводится к `float` |
 
-```python
-def cmd_stats(input_path: str, top: int) -> None:
+### Функции `models.py`
+- `validate_student(rec)` — проверяет тип `dict`, точное совпадение ключей с `STUDENT_FIELDS` и корректность каждого поля; при ошибке выбрасывает `ValueError` с указанием поля и полученного значения.
+- `make_student(fio, birthdate, group, gpa)` — создаёт словарь студента, проверяет поля через `validate_student` и приводит `gpa` к `float`.
+- `student_age(rec, today=None)` — считает полное число лет на дату `today` (по умолчанию `date.today()`), учитывая, наступил ли уже день рождения в текущем году.
+- `format_student(rec)` — возвращает строку вида `Иванов И.И. (БИВТ-26-6-1), 19 лет, GPA 4.30`.
+- `student_to_dict(rec)` — валидирует запись и возвращает её **новую копию** для сериализации.
+- `student_from_dict(d)` — проверяет ключи словаря, приводит `int` к `float` для `gpa` и собирает валидную запись через `make_student`.
 
-    path = Path(input_path)
-    if not path.is_file():
-        raise FileNotFoundError(f"Файл не найден: {input_path}")
+---
 
-    text = path.read_text(encoding="utf-8")
-    tokens = tokenize(normalize(text))
-    freqs = count_freq(tokens)
+## Сериализация (`src/lab08/serialize.py`)
 
-    print(f"Всего слов: {len(tokens)}")
-    print(f"Уникальных слов: {len(freqs)}")
-    print(f"Топ-{top} слов:")
-    for word, count in top_n(freqs, top):
-        print(f"{word}: {count}")
+- `students_to_json(students, path)` — преобразует каждую запись через `student_to_dict` и сохраняет в JSON с `ensure_ascii=False, indent=2`.
+- `students_from_json(path)` — читает JSON-массив и пропускает каждый элемент через `student_from_dict`.
+
+### Политика обработки битых записей: `strict`
+Используется политика **`strict`**: при обнаружении первой некорректной записи `students_from_json` сразу выбрасывает `ValueError` с номером записи и причиной ошибки (например: `Запись #1: day 30 must be in range 1..28 for month 2 in year 2003` или `Запись #2: gpa: ожидалось значение 0..5, получено 7`). Это не даёт неверным данным попасть дальше в программу.
+
+---
+
+## Примеры запуска
+
+Запуск из корня репозитория:
+```bash
+python -m src.lab08.serialize
 ```
 
-```python
-def main() -> None:
-    parser = argparse.ArgumentParser(description="CLI-утилита для работы с текстом (cat и stats)")
-    subparsers = parser.add_subparsers(dest="command", required=True, help="Доступные подкоманды")
-
-
-    cat_parser = subparsers.add_parser("cat", help="Вывести содержимое файла построчно")
-    cat_parser.add_argument("--input", required=True, help="Путь к входному файлу")
-    cat_parser.add_argument("-n", action="store_true", help="Нумеровать выводимые строки")
-
-
-    stats_parser = subparsers.add_parser("stats", help="Посчитать статистику и частоты слов")
-    stats_parser.add_argument("--input", required=True, help="Путь к текстовому файлу")
-    stats_parser.add_argument("--top", type=int, default=5, help="Количество самых частых слов (по умолчанию: 5)")
-    args = parser.parse_args()
-
-    if args.command == "cat":
-        cmd_cat(args.input, args.n)
-    elif args.command == "stats":
-        if args.top <= 0:
-            parser.error("Параметр --top должен быть положительным целым числом")
-        cmd_stats(args.input, args.top)
+Вывод в консоль:
+```text
+Иванов И.И. (БИВТ-26-6-1), 19 лет, GPA 4.30
+Петрова А.С. (БИВТ-26-6-2), 20 лет, GPA 5.00
+Сидоров П.А. (БИВТ-26-6-1), 19 лет, GPA 3.85
+Сохранено в data/lab08/students_output.json
 ```
 
-cat --input data/samples/people.csv -n
-# ![Результат задания №1](images/lab6/test1.png)
-
-stats --input data/samples/people.txt --top 5
-# ![Результат задания №1](images/lab6/test2.png)
-
-
-### Задание 2 - cli_convert - консольный конвертер форматов
-
-Переиспользует функции json_to_csv, csv_to_json и csv_to_xlsx из пакета src.lab05 и оборачивает их в три подкоманды
-
+Проверка обработки ошибок (в терминале):
 ```python
-import argparse
-from pathlib import Path
-from src.lab05.json_csv import json_to_csv, csv_to_json
-from src.lab05.csv_xlsx import csv_to_xlsx
+from src.lab08.models import make_student
+from src.lab08.serialize import students_from_json
 
+make_student("Тест", "2003-02-30", "БИВТ-26-6-1", 4.0)
+# ValueError: day 30 must be in range 1..28 for month 2 in year 2003
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="CLI-конвертер табличных и структурированных данных (JSON, CSV, XLSX)")
-    sub = parser.add_subparsers(dest="cmd", required=True, help="Режим конвертации")
+make_student("Тест", "2007-05-14", "БИВТ-26-6-1", 7)
+# ValueError: gpa: ожидалось значение 0..5, получено 7
 
-    p1 = sub.add_parser("json2csv", help="Конвертировать JSON в CSV")
-    p1.add_argument("--in", dest="input", required=True, help="Путь к входному JSON-файлу")
-    p1.add_argument("--out", dest="output", required=True, help="Путь к выходному CSV-файлу")
-
-    p2 = sub.add_parser("csv2json", help="Конвертировать CSV в JSON")
-    p2.add_argument("--in", dest="input", required=True, help="Путь к входному CSV-файлу")
-    p2.add_argument("--out", dest="output", required=True, help="Путь к выходному JSON-файлу")
-
-    p3 = sub.add_parser("csv2xlsx", help="Конвертировать CSV в XLSX")
-    p3.add_argument("--in", dest="input", required=True, help="Путь к входному CSV-файлу")
-    p3.add_argument("--out", dest="output", required=True, help="Путь к выходному XLSX-файлу")
-
-    args = parser.parse_args()
-
-    in_path = Path(args.input)
-    if not in_path.is_file():
-        raise FileNotFoundError(f"Файл не найден: {args.input}")
-
-    out_path = Path(args.output)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-
-    if args.cmd == "json2csv":
-        json_to_csv(str(in_path), str(out_path))
-        print(f"Успешно: {in_path} -> {out_path}")
-
-    elif args.cmd == "csv2json":
-        csv_to_json(str(in_path), str(out_path))
-        print(f"Успешно: {in_path} -> {out_path}")
-        
-    elif args.cmd == "csv2xlsx":
-        csv_to_xlsx(str(in_path), str(out_path))
-        print(f"Успешно: {in_path} -> {out_path}")
-
-
-if __name__ == "__main__":
-    main()
+students_from_json("data/lab08/students_bad.json")
+# ValueError: Запись #1: day 30 must be in range 1..28 for month 2 in year 2003
 ```
 
-### JSON в CSV
-in:
-# ![Результат задания №1](images/lab6/in_json.png)
+---
 
-out:
-# ![Результат задания №1](images/lab6/out_csv.png)
+## Примеры JSON до и после преобразования
 
+### Входной файл (`data/lab08/students_input.json`)
+```json
+[
+  {
+    "fio": "Иванов Иван Иванович",
+    "birthdate": "2007-05-14",
+    "group": "БИВТ-26-6-1",
+    "gpa": 4.3
+  },
+  {
+    "fio": "Петрова Анна Сергеевна",
+    "birthdate": "2006-11-02",
+    "group": "БИВТ-26-6-2",
+    "gpa": 5
+  },
+  {
+    "fio": "Сидоров Пётр Алексеевич",
+    "birthdate": "2007-09-20",
+    "group": "БИВТ-26-6-1",
+    "gpa": 3.85
+  }
+]
+```
 
-### CSV в JSON
-in:
-# ![Результат задания №1](images/lab6/in_csv.png)
+### Выходной файл (`data/lab08/students_output.json`)
+```json
+[
+  {
+    "fio": "Иванов Иван Иванович",
+    "birthdate": "2007-05-14",
+    "group": "БИВТ-26-6-1",
+    "gpa": 4.3
+  },
+  {
+    "fio": "Петрова Анна Сергеевна",
+    "birthdate": "2006-11-02",
+    "group": "БИВТ-26-6-2",
+    "gpa": 5.0
+  },
+  {
+    "fio": "Сидоров Пётр Алексеевич",
+    "birthdate": "2007-09-20",
+    "group": "БИВТ-26-6-1",
+    "gpa": 3.85
+  }
+]
+```
 
-out:
-# ![Результат задания №1](images/lab6/in_json.png)
-
-
-### CSV XLSX
-in:
-# ![Результат задания №1](images/lab6/in_csv.png)
-
-out:
-# ![Результат задания №1](images/lab6/out_xlsx.png)
-
-
-python3 -m src.lab06.cli_text cat --help
-# ![Результат задания №1](images/lab6/cat_help.png)
-
-python3 -m src.lab06.cli_text stats --help
-# ![Результат задания №1](images/lab6/cat_help.png)
-
-python3 -m src.lab06.cli_convert json2csv --help
-# ![Результат задания №1](images/lab6/json2csv.png)
-
-python3 -m src.lab06.cli_convert csv2json --help
-# ![Результат задания №1](images/lab6/csv2json.png)
-
-python3 -m src.lab06.cli_convert csv2xlsx --help
-# ![Результат задания №1](images/lab6/csv2xlsx.png)
+### Битые данные (`data/lab08/students_bad.json`)
+```json
+[
+  {
+    "fio": "Смирнов Алексей Игоревич",
+    "birthdate": "2003-02-30",
+    "group": "БИВТ-26-6-1",
+    "gpa": 4.1
+  },
+  {
+    "fio": "Козлова Мария Дмитриевна",
+    "birthdate": "2007-03-15",
+    "group": "БИВТ-26-6-2",
+    "gpa": 7
+  }
+]
+```
